@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多元智能天赋测试</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; color: #2c3e50; }
+        .intro { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .question-card { background: #fff; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .question-title { font-weight: bold; margin-bottom: 10px; display: block; color: #34495e; }
+        .options label { margin-right: 15px; cursor: pointer; }
+        button { display: block; width: 100%; padding: 15px; background: #3498db; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #2980b9; }
+        #result { display: none; margin-top: 30px; }
+        .result-card { background: #fff; padding: 30px; border-radius: 10px; border-top: 5px solid #e74c3c; }
+        .score-bar { height: 10px; background: #eee; border-radius: 5px; margin-top: 5px; overflow: hidden; }
+        .score-fill { height: 100%; background: #2ecc71; width: 0%; transition: width 1s; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <h1>🧠 多元智能天赋测试</h1>
+    
+    <div class="intro">
+        <p><strong>测试说明：</strong> 本测试基于霍华德·加德纳的多元智能理论。请根据第一直觉回答以下问题，系统将自动分析你的天赋优势及适合的职业。</p >
+    </div>
+
+    <form id="quizForm">
+        <!-- 题目将通过 JavaScript 动态生成 -->
+        <div id="questions-container"></div>
+        <button type="button" onclick="calculateResult()">查看测试结果</button>
+    </form>
+
+    <div id="result">
+        <div class="result-card">
+            <h2>📊 你的天赋分析报告</h2>
+            <p>根据你的回答，你的各项智能得分如下：</p >
+            <div id="score-list"></div>
+            
+            <h3>🏆 你的核心优势</h3>
+            <p id="top-strength"></p >
+
+            <h3>💼 推荐职业方向</h3>
+            <table id="career-table">
+                <thead>
+                    <tr>
+                        <th>优势领域</th>
+                        <th>适合职业</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <button onclick="location.reload()" style="background:#95a5a6; margin-top:20px;">重新测试</button>
+        </div>
+    </div>
+
+<script>
+    // 题库数据
+    const questions = [
+        { text: "我擅长用语言表达自己的想法，无论是口头还是书面。", type: "语言" },
+        { text: "我喜欢玩文字游戏（如成语接龙、猜谜语）或背诵诗歌。", type: "语言" },
+        { text: "别人说我讲故事很生动，或者我很擅长说服别人。", type: "语言" },
+        
+        { text: "我喜欢做数学计算，或者解决逻辑推理题（如数独）。", type: "逻辑" },
+        { text: "遇到问题时，我习惯分析因果关系，寻找规律。", type: "逻辑" },
+        { text: "我喜欢把事物进行分类、排序或量化处理。", type: "逻辑" },
+
+        { text: "我对色彩、线条和形状很敏感，喜欢画画或设计。", type: "空间" },
+        { text: "我看地图的能力很强，很少迷路。", type: "空间" },
+        { text: "我喜欢看图表、思维导图，而不是纯文字的说明书。", type: "空间" },
+
+        { text: "我很难长时间坐着不动，喜欢动手操作或身体活动。", type: "动觉" },
+        { text: "我学骑自行车、游泳或跳舞等新动作很快。", type: "动觉" },
+        { text: "我擅长使用工具制作手工艺品。", type: "动觉" },
+
+        { text: "我能很容易地听出歌曲的跑调或节奏变化。", type: "音乐" },
+        { text: "我心情不好时，喜欢通过听音乐或哼唱来调节。", type: "音乐" },
+        { text: "我能记住很多旋律。", type: "音乐" },
+
+        { text: "我喜欢结交新朋友，在群体中我通常比较活跃。", type: "人际" },
+        { text: "我能敏锐地察觉到别人的情绪变化。", type: "人际" },
+        { text: "遇到困难时，我更倾向于找人商量，而不是独自解决。", type: "人际" },
+
+        { text: "我清楚自己的优点和缺点。", type: "内省" },
+        { text: "我喜欢独处思考，反思自己最近的行为。", type: "内省" },
+        { text: "我有明确的目标，并且知道什么对自己最重要。", type: "内省" },
+
+        { text: "我喜欢户外活动，对花草树木、虫鱼鸟兽感兴趣。", type: "自然" },
+        { text: "我能很快发现环境中细微的变化。", type: "自然" },
+        { text: "我喜欢收集物品并进行分类。", type: "自然" }
+    ];
+
+    // 职业数据库
+    const careers = {
+        "语言": "作家、记者、律师、主持人、教师、翻译、公关",
+        "逻辑": "程序员、工程师、会计师、数据分析师、科学家、金融分析师",
+        "空间": "建筑师、室内设计师、摄影师、画家、飞行员、UI设计师",
+        "动觉": "运动员、舞蹈家、外科医生、演员、机械师、健身教练",
+        "音乐": "歌手、作曲家、音乐老师、调音师、DJ、音乐治疗师",
+        "人际": "心理咨询师、销售经理、人力资源、社会工作者、培训师",
+        "内省": "哲学家、心理学家、作家、独立研究员、企业家",
+        "自然": "生物学家、园艺师、兽医、环保专家、地质学家"
+    };
+
+    // 渲染题目
+    const container = document.getElementById('questions-container');
+    questions.forEach((q, index) => {
+        const div = document.createElement('div');
+        div.className = 'question-card';
+        div.innerHTML = `
+            <span class="question-title">${index + 1}. ${q.text}</span>
+            <div class="options">
+                <label><input type="radio" name="q${index}" value="1"> 是</label>
+                <label><input type="radio" name="q${index}" value="0"> 否</label>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+
+    // 计算结果
+    function calculateResult() {
+        let scores = { "语言": 0, "逻辑": 0, "空间": 0, "动觉": 0, "音乐": 0, "人际": 0, "内省": 0, "自然": 0 };
+        
+        // 计分
+        questions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            if (selected && selected.value === "1") {
+                scores[q.type]++;
+            }
+        });
+
+        // 找出最高分
+        let maxScore = 0;
+        let topTypes = [];
+        for (let type in scores) {
+            if (scores[type] > maxScore) {
+                maxScore = scores[type];
+                topTypes = [type];
+            } else if (scores[type] === maxScore) {
+                topTypes.push(type);
+            }
+        }
+
+        // 显示结果
+        document.getElementById('quizForm').style.display = 'none';
+        document.getElementById('result').style.display = 'block';
+        
+        // 渲染分数条
+        const scoreList = document.getElementById('score-list');
+        scoreList.innerHTML = '';
+        for (let type in scores) {
+            scoreList.innerHTML += `
+                <div style="margin-bottom: 10px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>${type}智能</span>
+                        <span>${scores[type]}/3</span>
+                    </div>
+                    <div class="score-bar"><div class="score-fill" style="width: ${(scores[type]/3)*100}%"></div></div>
+                </div>
+            `;
+        }
+
+        // 渲染核心优势
+        document.getElementById('top-strength').innerHTML = topTypes.map(t => `<strong>${t}智能</strong>`).join(' + ');
+
+        // 渲染职业表
+        const tableBody = document.querySelector('#career-table tbody');
+        tableBody.innerHTML = '';
+        // 只显示得分大于0的推荐，或者只显示前几名
+        let sortedTypes = Object.keys(scores).sort((a,b) => scores[b] - scores[a]);
+        
+        sortedTypes.forEach(type => {
+            if(scores[type] > 0) {
+                tableBody.innerHTML += `<tr><td>${type}智能</td><td>${careers[type]}</td></tr>`;
+            }
+        });
+        
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+</script>
+
+</body>
+</html>
